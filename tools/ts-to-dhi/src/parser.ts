@@ -33,7 +33,7 @@ export interface ParsedType {
  * Extract type definitions from TypeScript source using oxc-parser
  */
 export function extractTypes(source: string, filename = "types.ts"): ParsedType[] {
-  const result = parseSync(filename, source);
+  const result = parseSync(source, { sourceFilename: filename });
   const ast = result.program;
   const comments = result.comments || [];
   const types: ParsedType[] = [];
@@ -274,7 +274,7 @@ function getTypeString(node: any): string {
       return node.types?.map(getTypeString).join(" & ") || "unknown";
     case "TSLiteralType":
       // Handle string, number, and boolean literals properly
-      if (node.literal?.value === null && node.literal?.type === "NullLiteral") {
+      if (node.literal?.type === "NullLiteral") {
         return "null";
       }
       if (typeof node.literal?.value === "string") {
@@ -313,8 +313,9 @@ function getTypeString(node: any): string {
       if (/^[A-Z]$/.test(typeName)) {
         return `__GENERIC_${typeName}`;
       }
-      if (node.typeArguments?.params?.length > 0) {
-        const args = node.typeArguments.params.map(getTypeString).join(", ");
+      const params = node.typeParameters?.params ?? node.typeArguments?.params;
+      if (params?.length > 0) {
+        const args = params.map(getTypeString).join(", ");
         return `${typeName}<${args}>`;
       }
       return typeName;

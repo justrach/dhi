@@ -30,6 +30,20 @@ describe("Integration: end-to-end", () => {
     expect(output).toContain("export type User = z.infer<typeof UserSchema>;");
   });
 
+  it("should generate nullable and generic schemas with a custom source filename", () => {
+    const source = `export interface Settings {
+      description: string | null;
+      values: Record<string, number>;
+    }`;
+    const types = extractTypes(source, "settings.ts");
+    const output = generateDhiSchema(types);
+
+    expect(types.length).toBe(1);
+    expect(output).toContain("export const SettingsSchema = z.object({");
+    expect(output).toContain("description: z.string().nullable(),");
+    expect(output).toContain("values: z.record(z.number()),");
+  });
+
   it("should handle complex real-world types", () => {
     const source = `
       export interface ApiResponse<T> {
